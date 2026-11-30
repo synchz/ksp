@@ -206,15 +206,16 @@ sealed class KSFunctionDeclarationImpl : KSFunctionDeclaration, AbstractKSDeclar
                 ktFunctionSymbol
             }?.directlyOverriddenSymbols?.firstOrNull()?.fakeOverrideOriginal?.toKSDeclaration()
                 // `getAllFunctions()` on an interface yields `kotlin.Any`'s own `equals` / `hashCode` / `toString`
-                // symbols, which override nothing. Report `Any`'s member, as KSP1 did.
-                // https://github.com/google/ksp/issues/2897
+                // symbols, which override nothing. Return the Any declaration to reproduce the non-null
+                // result reported for KSP1 in #2897.
                 ?: this@KSFunctionDeclarationImpl.takeIf { isAnyMember(ktFunctionSymbol) }
         }?.also { recordLookupForPropertyOrMethod(it) }
     }
 
     /** Whether [symbol] is `kotlin.Any.equals(Any?)`, `kotlin.Any.hashCode()` or `kotlin.Any.toString()`. */
     private fun KaSession.isAnyMember(symbol: KaFunctionSymbol): Boolean {
-        if (symbol !is KaNamedFunctionSymbol || symbol.callableId?.classId != StandardClassIds.Any) return false
+        if (symbol !is KaNamedFunctionSymbol || symbol.callableId?.classId != StandardClassIds.Any)
+            return false
         if (symbol.receiverParameter != null || symbol.typeParameters.isNotEmpty()) return false
         val parameters = symbol.valueParameters
         return when (symbol.name) {
