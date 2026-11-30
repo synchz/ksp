@@ -68,10 +68,13 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolVisibility
 import org.jetbrains.kotlin.analysis.api.symbols.contextParameters
 import org.jetbrains.kotlin.analysis.api.symbols.name
 import org.jetbrains.kotlin.analysis.api.symbols.receiverType
+import org.jetbrains.kotlin.analysis.api.types.KaClassType
 import org.jetbrains.kotlin.analysis.api.types.abbreviationOrSelf
 import org.jetbrains.kotlin.name.Name
+import org.jetbrains.kotlin.name.StandardClassIds
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtFunction
+import org.jetbrains.kotlin.util.OperatorNameConventions
 
 sealed class KSFunctionDeclarationImpl : KSFunctionDeclaration, AbstractKSDeclarationImpl() {
     companion object {
@@ -202,7 +205,25 @@ sealed class KSFunctionDeclarationImpl : KSFunctionDeclaration, AbstractKSDeclar
             } else {
                 ktFunctionSymbol
             }?.directlyOverriddenSymbols?.firstOrNull()?.fakeOverrideOriginal?.toKSDeclaration()
+                // `getAllFunctions()` on an interface yields `kotlin.Any`'s own `equals` / `hashCode` / `toString`
+                // symbols, which override nothing. Report `Any`'s member, as KSP1 did.
+                // https://github.com/google/ksp/issues/2897
+                ?: this@KSFunctionDeclarationImpl.takeIf { isAnyMember(ktFunctionSymbol) }
         }?.also { recordLookupForPropertyOrMethod(it) }
+    }
+
+    /** Whether [symbol] is `kotlin.Any.equals(Any?)`, `kotlin.Any.hashCode()` or `kotlin.Any.toString()`. */
+    private fun KaSession.isAnyMember(symbol: KaFunctionSymbol): Boolean {
+        if (symbol !is KaNamedFunctionSymbol || symbol.callableId?.classId != StandardClassIds.Any) return false
+        if (symbol.receiverParameter != null || symbol.typeParameters.isNotEmpty()) return false
+        val parameters = symbol.valueParameters
+        return when (symbol.name) {
+            OperatorNameConventions.EQUALS -> parameters.singleOrNull()?.returnType?.let {
+                (it as? KaClassType)?.classId == StandardClassIds.Any && it.isMarkedNullable
+            } == true
+            OperatorNameConventions.HASH_CODE, OperatorNameConventions.TO_STRING -> parameters.isEmpty()
+            else -> false
+        }
     }
 
     override fun asMemberOf(containing: KSType): KSFunction {
