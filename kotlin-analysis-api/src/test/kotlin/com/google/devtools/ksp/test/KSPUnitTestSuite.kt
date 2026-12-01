@@ -1038,6 +1038,13 @@ abstract class KSPUnitTestSuite(
         runKSPTest("varargAnnotationApplication.kt")
     }
 
+    @Bug("https://github.com/google/ksp/issues/2322", BugState.OPEN)
+    @TestMetadata("varargAnnotationParameterType.kt")
+    @Test
+    fun testVarargAnnotationParameterType() {
+        runFailingKSPTest("varargAnnotationParameterType.kt")
+    }
+
     @TestMetadata("varianceTypeCheck.kt")
     @Test
     fun testVarianceTypeCheck() {
