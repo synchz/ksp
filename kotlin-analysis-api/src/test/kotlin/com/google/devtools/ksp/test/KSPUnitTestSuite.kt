@@ -686,6 +686,26 @@ abstract class KSPUnitTestSuite(
         runFailingKSPTest("jvmNameValueArgument.kt")
     }
 
+    @Bug("https://github.com/google/ksp/issues/2620", BugState.OPEN)
+    @TestMetadata("jvmNameValueArgumentCases.kt")
+    @Test
+    fun testJvmNameValueArgumentCases() {
+        runFailingKSPTest("jvmNameValueArgumentCases.kt")
+    }
+
+    @Bug("https://github.com/google/ksp/issues/2620", BugState.OPEN)
+    @TestMetadata("jvmNameValueArgumentOverlappingNames.kt")
+    @Test
+    fun testJvmNameValueArgumentOverlappingNames() {
+        runFailingKSPTest("jvmNameValueArgumentOverlappingNames.kt")
+    }
+
+    @TestMetadata("jvmNameValueArgumentUnrenamed.kt")
+    @Test
+    fun testJvmNameValueArgumentUnrenamed() {
+        runKSPTest("jvmNameValueArgumentUnrenamed.kt")
+    }
+
     @Bug("https://github.com/google/ksp/issues/3125", BugState.FIXED)
     @TestMetadata("jvmModifiersCompanionObject.kt")
     @Test
