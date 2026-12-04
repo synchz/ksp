@@ -32,6 +32,7 @@ import org.jetbrains.kotlin.analysis.api.annotations.KaAnnotationValue
 import org.jetbrains.kotlin.analysis.api.annotations.KaNamedAnnotationValue
 import org.jetbrains.kotlin.analysis.api.impl.base.annotations.KaBaseNamedAnnotationValue
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
 import org.jetbrains.kotlin.name.ClassId
 
@@ -39,6 +40,38 @@ import org.jetbrains.kotlin.name.ClassId
  * Contains helper functions for implementing [KSAnnotation].
  */
 internal object KSAnnotationOps {
+
+    /**
+     * Renames arguments of an annotation in a compiled Kotlin declaration to the names declared in Kotlin source.
+     *
+     * Class files store annotation arguments by JVM name, which differs from the Kotlin parameter name if the
+     * annotation class uses `@get:JvmName`.
+     *
+     * @param classId The [ClassId] of the annotation class declaration, or `null` if unresolvable.
+     * @param presentArgs The list of arguments present at the call site.
+     * @return [presentArgs] with explicit JVM names replaced by the corresponding Kotlin parameter names.
+     */
+    @OptIn(KaImplementationDetail::class)
+    @JvmStatic
+    fun mapJvmNamesToSourceNames(
+        classId: ClassId?,
+        presentArgs: List<KaNamedAnnotationValue>
+    ): List<KaNamedAnnotationValue> {
+        if (classId == null || presentArgs.isEmpty()) {
+            return presentArgs
+        }
+
+        return analyze {
+            val kaClassSymbol = classId.toKtClassSymbol() ?: return@analyze presentArgs
+            val sourceNames = kaClassSymbol.declaredMemberScope.declarations
+                .filterIsInstance<KaPropertySymbol>()
+                .mapNotNull { property -> property.getter?.explictJvmName()?.let { it to property.name } }
+                .toMap()
+            presentArgs.map { arg ->
+                sourceNames[arg.name.asString()]?.let { KaBaseNamedAnnotationValue(it, arg.expression) } ?: arg
+            }
+        }
+    }
 
     /**
      * Finds and synthesizes an unassigned vararg argument if one was omitted at the annotation use site.

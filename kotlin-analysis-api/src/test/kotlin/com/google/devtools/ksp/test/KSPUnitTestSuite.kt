@@ -679,11 +679,11 @@ abstract class KSPUnitTestSuite(
         runKSPTest("jvmNameRecord.kt")
     }
 
-    @Bug("https://github.com/google/ksp/issues/2620", BugState.OPEN)
+    @Bug("https://github.com/google/ksp/issues/2620", BugState.FIXED)
     @TestMetadata("jvmNameValueArgument.kt")
     @Test
     fun testJvmNameValueArgument() {
-        runFailingKSPTest("jvmNameValueArgument.kt")
+        runKSPTest("jvmNameValueArgument.kt")
     }
 
     @Bug("https://github.com/google/ksp/issues/3125", BugState.FIXED)

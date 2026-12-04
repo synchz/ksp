@@ -88,7 +88,12 @@ class KSAnnotationResolvedImpl private constructor(
         }
     }
     override val arguments: List<KSValueArgument> by lazy {
-        val presentArgs = annotationApplication.arguments.map { arg ->
+        val namedValues = if (origin == Origin.KOTLIN_LIB) {
+            KSAnnotationOps.mapJvmNamesToSourceNames(annotationApplication.classId, annotationApplication.arguments)
+        } else {
+            annotationApplication.arguments
+        }
+        val presentArgs = namedValues.map { arg ->
             val argOrigin = if (origin == Origin.SYNTHETIC) {
                 arg.expression.sourcePsi?.containingFile?.let { containingFile ->
                     if (containingFile is KtFile) Origin.KOTLIN else Origin.JAVA
@@ -102,7 +107,7 @@ class KSAnnotationResolvedImpl private constructor(
                 KSAnnotationOps.findAbsentVararg(
                     this,
                     annotationApplication.classId,
-                    annotationApplication.arguments
+                    namedValues
                 )
             )
     }
