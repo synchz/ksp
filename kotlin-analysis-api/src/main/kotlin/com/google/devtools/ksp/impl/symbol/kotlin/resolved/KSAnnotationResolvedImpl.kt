@@ -88,6 +88,8 @@ class KSAnnotationResolvedImpl private constructor(
         }
     }
     override val arguments: List<KSValueArgument> by lazy {
+        // Argument names of compiled Kotlin annotations are JVM names from the class file, so map them back to
+        // Kotlin parameter names. Java annotations keep the names written at the use site.
         val namedValues = if (origin == Origin.KOTLIN_LIB) {
             KSAnnotationOps.mapJvmNamesToSourceNames(annotationApplication.classId, annotationApplication.arguments)
         } else {

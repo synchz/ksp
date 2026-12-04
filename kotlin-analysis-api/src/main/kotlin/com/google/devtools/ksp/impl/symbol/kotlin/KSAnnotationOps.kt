@@ -18,6 +18,7 @@
 package com.google.devtools.ksp.impl.symbol.kotlin
 
 import com.google.devtools.ksp.common.impl.KSNameImpl
+import com.google.devtools.ksp.impl.ResolverAAImpl
 import com.google.devtools.ksp.impl.recordClassReferenceLookup
 import com.google.devtools.ksp.impl.symbol.java.KSValueArgumentLiteImpl
 import com.google.devtools.ksp.impl.symbol.java.calcValue
@@ -45,7 +46,7 @@ internal object KSAnnotationOps {
      * Renames arguments of an annotation in a compiled Kotlin declaration to the names declared in Kotlin source.
      *
      * Class files store annotation arguments by JVM name, which differs from the Kotlin parameter name if the
-     * annotation class uses `@get:JvmName`.
+     * annotation class uses `@get:JvmName`. On non-JVM platforms there are no class files, so this is a no-op.
      *
      * @param classId The [ClassId] of the annotation class declaration, or `null` if unresolvable.
      * @param presentArgs The list of arguments present at the call site.
@@ -57,7 +58,7 @@ internal object KSAnnotationOps {
         classId: ClassId?,
         presentArgs: List<KaNamedAnnotationValue>
     ): List<KaNamedAnnotationValue> {
-        if (classId == null || presentArgs.isEmpty()) {
+        if (classId == null || presentArgs.isEmpty() || !ResolverAAImpl.instance.isJvm) {
             return presentArgs
         }
 
@@ -67,6 +68,10 @@ internal object KSAnnotationOps {
                 .filterIsInstance<KaPropertySymbol>()
                 .mapNotNull { property -> property.getter?.explictJvmName()?.let { it to property.name } }
                 .toMap()
+            if (sourceNames.isEmpty()) {
+                return@analyze presentArgs
+            }
+            // The incoming argument names are the JVM names from the class file.
             presentArgs.map { arg ->
                 sourceNames[arg.name.asString()]?.let { KaBaseNamedAnnotationValue(it, arg.expression) } ?: arg
             }
